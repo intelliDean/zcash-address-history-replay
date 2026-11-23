@@ -1,0 +1,56 @@
+{
+  "endpoint": "https://testnet.zec.rocks",
+  "server_reports": {
+    "network": "test",
+    "wallet_server": "v0.6.2",
+    "vendor": "ECC LightWalletD",
+    "node": "/Zakura:1.7.0/",
+    "protocol": "v0.6.0"
+  },
+  "evidence": {
+    "first_height": 2000001,
+    "last_height": 2000032,
+    "method": "GetTaddressTransactions",
+    "first_display_hash": "002ec9500167c54d2326663ec51661912ec3c16240fc0151279ce7cb3bc54079",
+    "last_display_hash": "0091720e7b2d2fe60cdb5968afe49a5666385f58df5d2dbb169353cbc47d8dc2",
+    "contiguous_linked_blocks": 32,
+    "cases": [
+      {
+        "fixture": "ZIP 214 revision 0 foundation recipient",
+        "blocks_requested": 1,
+        "observed_client_history_calls": 1,
+        "observed_transactions": 1,
+        "observed_transaction_body_bytes": 206,
+        "history_response_sha256": "886e4209e2efe8b6e513f9d1e2e4aef780c0fbee8de99bbd096d346b87c530e1",
+        "modeled_node_calls_one_list_plus_one_per_transaction": 2
+      },
+      {
+        "fixture": "ZIP 214 revision 0 foundation recipient",
+        "blocks_requested": 32,
+        "observed_client_history_calls": 1,
+        "observed_transactions": 32,
+        "observed_transaction_body_bytes": 6592,
+        "history_response_sha256": "fccde144d9a93c7139b29a6babef2e1dabaab9662e757cd7415139279b3e5ec1",
+        "modeled_node_calls_one_list_plus_one_per_transaction": 33
+      },
+      {
+        "fixture": "ZIP 214 later funding recipient",
+        "blocks_requested": 1,
+        "observed_client_history_calls": 1,
+        "observed_transactions": 0,
+        "observed_transaction_body_bytes": 0,
+        "history_response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "modeled_node_calls_one_list_plus_one_per_transaction": 1
+      },
+      {
+        "fixture": "ZIP 214 later funding recipient",
+        "blocks_requested": 32,
+        "observed_client_history_calls": 1,
+        "observed_transactions": 0,
+        "observed_transaction_body_bytes": 0,
+        "history_response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "modeled_node_calls_one_list_plus_one_per_transaction": 1
+      }
+    ]
+  }
+}

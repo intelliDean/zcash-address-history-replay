@@ -1,0 +1,47 @@
+{
+  "reference_version": "v0.6.2",
+  "reference_commit": "f8fe2cca7ede03b1f06b1d637a2ab467d151b79d",
+  "backend": "local read-only JSON-RPC fixture replaying public Testnet transaction bodies",
+  "public_source": "https://testnet.zec.rocks",
+  "boundary_transaction_checks": 2,
+  "cases": [
+    {
+      "fixture": "ZIP 214 revision 0 foundation recipient",
+      "blocks": 1,
+      "transactions_returned": 1,
+      "observed_node_calls": {
+        "getaddresstxids": 1,
+        "getrawtransaction": 1
+      },
+      "observed_node_call_total": 2
+    },
+    {
+      "fixture": "ZIP 214 revision 0 foundation recipient",
+      "blocks": 32,
+      "transactions_returned": 32,
+      "observed_node_calls": {
+        "getaddresstxids": 1,
+        "getrawtransaction": 32
+      },
+      "observed_node_call_total": 33
+    },
+    {
+      "fixture": "ZIP 214 later funding recipient",
+      "blocks": 1,
+      "transactions_returned": 0,
+      "observed_node_calls": {
+        "getaddresstxids": 1
+      },
+      "observed_node_call_total": 1
+    },
+    {
+      "fixture": "ZIP 214 later funding recipient",
+      "blocks": 32,
+      "transactions_returned": 0,
+      "observed_node_calls": {
+        "getaddresstxids": 1
+      },
+      "observed_node_call_total": 1
+    }
+  ]
+}
