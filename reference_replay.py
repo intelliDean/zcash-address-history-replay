@@ -1,6 +1,7 @@
 """Count actual calls from the reference lightwalletd executable on recorded Testnet data."""
 import argparse
 from collections import Counter
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -51,6 +52,13 @@ def capture_fixture(endpoint):
 def prepare_fixture(recording, evidence):
     if recording["format_version"] != 1 or recording["network"] != "test":
         raise ValueError("expected a version 1 Testnet recording")
+    if (evidence["method"], evidence["first_height"], evidence["last_height"],
+            evidence["contiguous_linked_blocks"]) != (METHOD, FIRST, LAST, LAST - FIRST + 1):
+        raise ValueError("saved evidence does not describe the requested method and block range")
+    saved_cases = {(case["fixture"], case["blocks_requested"]): case for case in evidence["cases"]}
+    expected_cases = {(label, blocks) for label in RECIPIENTS for blocks in (1, LAST - FIRST + 1)}
+    if set(saved_cases) != expected_cases or len(evidence["cases"]) != len(expected_cases):
+        raise ValueError("saved evidence must contain one result for each of the four address and range pairs")
     blocks = recording["blocks"]
     if [b["height"] for b in blocks] != list(range(FIRST, LAST + 1)):
         raise ValueError("unexpected compact block sequence")
@@ -70,8 +78,7 @@ def prepare_fixture(recording, evidence):
             raise ValueError("expected at most one coinbase per height in the fixed window")
         for end in (FIRST, LAST):
             entries = [(row["height"], bytes.fromhex(row["hex"])) for row in rows if row["height"] <= end]
-            saved = next(c for c in evidence["cases"]
-                         if c["fixture"] == label and c["blocks_requested"] == end - FIRST + 1)
+            saved = saved_cases[label, end - FIRST + 1]
             if (len(entries) != saved["observed_transactions"]
                     or sum(len(body) for _, body in entries) != saved["observed_transaction_body_bytes"]
                     or history_digest(entries) != saved["history_response_sha256"]):
@@ -79,6 +86,13 @@ def prepare_fixture(recording, evidence):
         by_address[address] = []
         for row in rows:
             txid = coinbases[row["height"]]
+            # Every coinbase in this historical range is v4 and uses SHA-256d.
+            body = bytes.fromhex(row["hex"])
+            if body[:4] != bytes.fromhex("04000080"):
+                raise ValueError(f"expected a v4 transaction at height {row['height']}")
+            body_txid = hashlib.sha256(hashlib.sha256(body).digest()).digest()[::-1].hex()
+            if body_txid != txid:
+                raise ValueError(f"coinbase transaction ID differs from its body at height {row['height']}")
             transactions[txid] = row
             by_address[address].append(txid)
     boundary_lookups = recording["boundary_lookups"]
@@ -206,6 +220,8 @@ def main():
     args = parser.parse_args()
     if args.fixture and args.save_fixture:
         parser.error("--save-fixture requires a live data source")
+    if not args.binary.is_file():
+        parser.error(f"reference executable not found: {args.binary}")
     if args.fixture:
         recording = json.loads(args.fixture.read_text())
         print(f"Using archived Testnet inputs from {args.fixture}", file=sys.stderr)
@@ -223,4 +239,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError) as error:
+        sys.exit(f"Reference replay failed: {error}")

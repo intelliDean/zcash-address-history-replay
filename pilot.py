@@ -39,7 +39,11 @@ def messages(endpoint, method, request, response_type):
             "--header", "content-type: application/grpc", "--header", "te: trailers",
             "--data-binary", "@-", f"{endpoint.rstrip('/')}/{SERVICE}/{method}",
         ]
-        response = subprocess.run(cmd, input=frame, capture_output=True, check=True).stdout
+        result = subprocess.run(cmd, input=frame, capture_output=True)
+        if result.returncode:
+            detail = result.stderr.decode(errors="replace").strip()
+            raise RuntimeError(f"{method}: {detail or f'curl exited with status {result.returncode}'}")
+        response = result.stdout
         status = re.findall(r"^grpc-status:\s*(\d+)\s*$", headers.read_text(), re.I | re.M)
         if status != ["0"]:
             raise RuntimeError(f"{method} did not complete successfully: {status}")
@@ -79,6 +83,8 @@ def collect(endpoint):
     compact_blocks = list(messages(endpoint, "GetBlockRange", window, compact.CompactBlock))
     if [b.height for b in compact_blocks] != list(range(FIRST, LAST + 1)):
         raise ValueError("missing or unordered compact blocks")
+    if any(len(b.hash) != 32 or len(b.prevHash) != 32 for b in compact_blocks):
+        raise ValueError("missing or invalid compact-block hash")
     for previous, current in zip(compact_blocks, compact_blocks[1:]):
         if current.prevHash != previous.hash:
             raise ValueError("compact blocks do not form one chain")
@@ -129,4 +135,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError, KeyError, RuntimeError) as error:
+        sys.exit(f"Live check failed: {error}")
